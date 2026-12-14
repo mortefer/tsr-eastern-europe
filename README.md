@@ -76,18 +76,24 @@ It takes two trips to the car. The tool tells you what to do at every step.
 ### 2. In the car: copy your car's file
 
 1. Park safely. Connect a battery charger, or leave the engine running outdoors.
-2. Put the card in SD slot 1.
-3. Open the **red service menu**:
-   - Audi with a rotary knob (A6 C7.5): hold **BACK** and the **upper left** of
-     the four buttons around the knob, both together, until the menu appears.
-   - Other units: hold **MENU** until it appears.
-4. Choose the software update (`Update`, or `Software updates/versions` >
-   `Update`), then the SD card, then **TSR Country**.
-5. Let it finish. **Do not switch anything off.** If a screen asks for a
+2. Switch the MMI on and wait until it is ready.
+3. Put the card in SD slot 1. **The update should start by itself.** If nothing
+   happens within two minutes, [start it yourself](#start-the-update-yourself).
+4. Let it finish. **Do not switch anything off.** If a screen asks for a
    diagnostic tester, press `Cancel`. The MMI may restart.
+5. When the normal screen is back, **take the card out**.
 
 This copies one file to the card and adds a screen to the green menu. The
 navigation itself is not changed yet.
+
+#### Start the update yourself
+
+1. Open the **red service menu**:
+   - Audi with a rotary knob (A6 C7.5): hold **BACK** and the **upper left** of
+     the four buttons around the knob, both together, until the menu appears.
+   - Other units: hold **MENU** until it appears.
+2. Choose the software update (`Update`, or `Software updates/versions` >
+   `Update`), then the SD card, then **TSR Country**.
 
 ### 3. At the computer: prepare the card
 
@@ -127,6 +133,7 @@ original file), then run the tool again and choose Uninstall.
 | "Firmware not supported yet" | Nothing was changed. Open an issue with the firmware name |
 | Still "outside operational area" | Check the 8E dataset first. Then check `PSD version` in Status |
 | Navigation does not start | Uninstall |
+| The update starts again and again | Take the card out. Put it in the computer, run the tool and answer `yes` to "Has the card been in the car": that switches the automatic start off |
 | Fault `B201A00` in the MMI (5F) | Any update from an SD card can leave it. It only says that software was changed |
 | Wrong limit after "end of limit" signs | The car may use the rules of the country it is told, for example 100 instead of 90 outside towns |
 
@@ -149,6 +156,8 @@ Status also shows the PSD version in use; it must be 1.4.
   card was prepared for, and the files on the card are undamaged.
 - The original is copied on the unit and checked before anything is replaced.
   The new file is written beside the old one, checked, and only then swapped in.
+- The card starts the update by itself only once: the car switches that off
+  before it does anything else. If it cannot, it stops.
 - The tool writes only to the SD card, and refuses a card that holds another
   software update.
 
@@ -162,6 +171,10 @@ it from a table of about 200 instruction pairs, `mov r2, #number` (or `mvn` with
 compares 28 known countries, and changes the number of the chosen ones: Germany
 is 82, Italy 106. Road segments, speed limits and position are other message
 types and are not touched.
+
+The update starts by itself through an empty `Swdlautorun.txt` at the top of the
+card; the car renames it to `_Swdlautorun.txt`. The unit's software has code for
+this, and it has worked on a Golf. It has not been tried on an Audi yet.
 
 PSD 1.5 uses `libATFPSDAdapter15.so` and is not supported.
 

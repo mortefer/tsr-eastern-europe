@@ -21,6 +21,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 HEADER = HERE / "thirdparty/mib2-toolbox/metainfo2_signed_header.bin"
 FOLDER = "TSRCountry"
 RELEASE = b'release = "TSR Country"'
+# With this file on the card the unit starts the update by itself. The car
+# renames it to the second name before it does anything else.
+AUTORUN, AUTORUN_OFF = "Swdlautorun.txt", "_Swdlautorun.txt"
 LARGEST_CARD = 256 * 10**9
 
 # The library gives each country a number. Code: (name, place in the library's
@@ -207,6 +210,17 @@ def remove(path):
         path.unlink()
 
 
+def autorun_off(card):
+    """Always before the card is changed: a half-written card must not start."""
+    remove(card / AUTORUN)
+    remove(card / AUTORUN_OFF)
+
+
+def autorun_on(card):
+    """Always last."""
+    write(card / AUTORUN, b"")
+
+
 def unprepare(pkg):
     # package.conf first: without it the car installs nothing.
     for name in ("package.conf", "files", "update_result.txt"):
@@ -232,12 +246,14 @@ def new_card(card):
             raise Stop(f"{name} was changed by an editor or by git. Download the project again as a zip.")
     hashes, info = metainfo(files)
     pkg = card / FOLDER
+    autorun_off(card)
     unprepare(pkg)
     remove(pkg / "car")
     for name, data in files.items():
         write(pkg / name, data)
     write(pkg / "final/hashes.txt", hashes)
     write(card / "metainfo2.txt", info)
+    autorun_on(card)
 
 
 def car_info(pkg):
@@ -262,6 +278,7 @@ def load_original(pkg):
 def prepare(pkg, info, original, codes, send_as):
     """Step 3: the changed library, ready to install in this car."""
     changed = change(original, codes, send_as)
+    autorun_off(pkg.parent)
     unprepare(pkg)
     write(pkg / "files/stock.so", original)
     write(pkg / "files/changed.so", changed)
@@ -271,6 +288,7 @@ def prepare(pkg, info, original, codes, send_as):
     write(pkg / "package.conf",
           (f"WANT_TRAIN={info['TRAIN']}\nLIB_SIZE={len(original)}\n"
            f"FROM='{names}'\nCOUNTRY={SEND_AS[send_as][0]}\n").encode("ascii"))
+    autorun_on(pkg.parent)
 
 
 # ---------------------------------------------------------------- questions
@@ -374,13 +392,16 @@ def in_car(result):
     print(f"""
 DONE. Now eject the card properly, then in the car:
   1. Park safely. Connect a battery charger, or leave the engine running outdoors.
-  2. Put the card in SD slot 1.
-  3. Open the red service menu. Audi with a rotary knob: hold BACK and the
-     upper left of the four buttons around the knob, both together, until it
-     appears. Other units: hold MENU.
-  4. Choose the software update, then the SD card, then TSR Country.
-  5. Let it finish. Do not switch anything off. If a screen asks for a
+  2. Switch the MMI on and wait until it is ready.
+  3. Put the card in SD slot 1. The update should START BY ITSELF.
+     Nothing after two minutes? Start it yourself: open the red service menu
+     (Audi with a rotary knob: hold BACK and the upper left of the four buttons
+     around the knob, both together. Other units: hold MENU), choose the
+     software update, then the SD card, then TSR Country.
+  4. Let it finish. Do not switch anything off. If a screen asks for a
      diagnostic tester, press Cancel.
+  5. When the normal screen is back, take the card out. If the update ever
+     starts again by itself, take the card out at once.
   6. Open TSRCountry/update_result.txt on the card with this computer.
      It must say {result}
      If it says STOPPED or FAILED, read the reason there and go no further.""")
@@ -422,7 +443,9 @@ Keep this card: you need it to uninstall.""")
 
 
 def step_uninstall(pkg):
+    autorun_off(pkg.parent)
     write(pkg / "UNINSTALL.txt", b"The next update with this card uninstalls TSR Country.\n")
+    autorun_on(pkg.parent)
     in_car("TSRCOUNTRY_UNINSTALL_OK")
     print("  7. Back in the car: hold the MMI power button until it restarts.")
 
@@ -433,6 +456,13 @@ def run(card):
         raise Stop("this card is already a software update for something else. Use another, empty card.")
     if not (pkg / "collect.sh").is_file():
         return step_new(card)
+    if (card / AUTORUN).exists():
+        print("\nThe automatic start on this card is still on.")
+        if ask("Has the card been in the car since you last used this program? (yes/no)", ["yes", "no"]) == "yes":
+            autorun_off(card)
+            print("Then the update did not get as far as this project's part, or the card is write-protected.\n"
+                  "The automatic start is now off, so it cannot start again by itself. Nothing was changed in\n"
+                  "the car by this project. Next time, start the update from the red service menu.")
     info = car_info(pkg)
     if info is None:
         print("\nThis card has not copied a library from a car yet.")

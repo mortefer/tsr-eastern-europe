@@ -1,0 +1,462 @@
+#!/usr/bin/env python3
+"""TSR Eastern Europe: the computer part. Run it, and answer the questions.
+
+    python3 tsr.py            finds the SD card and does the next step
+    python3 tsr.py <card>     the same, with the card's folder given
+
+It only ever writes to the SD card. Nothing reaches the car until the card is
+used in it. See README.md. The metadata follows make_metainfo.py of the
+ClusterMap project (GPL-3.0).
+"""
+import hashlib
+import os
+import pathlib
+import re
+import shutil
+import string
+import struct
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+HEADER = HERE / "thirdparty/mib2-toolbox/metainfo2_signed_header.bin"
+FOLDER = "TSRCountry"
+RELEASE = b'release = "TSR Country"'
+LARGEST_CARD = 256 * 10**9
+
+# The library gives each country a number. Code: (name, place in the library's
+# country record, number). Read from the code of MHI2_ER_AU57x_K3663_1 and
+# matched with the navigation's own ISO list.
+COUNTRIES = {
+    "LT": ("Lithuania", 14, 124),
+    "LV": ("Latvia", 13, 118),
+    "EE": ("Estonia", 11, 68),
+    "PL": ("Poland", 48, 172),
+    "HR": ("Croatia", 85, 241),
+    "BG": ("Bulgaria", 59, 33),
+    "CZ": ("Czechia", 1, 57),
+    "SK": ("Slovakia", 2, 191),
+    "HU": ("Hungary", 36, 98),
+    "RO": ("Romania", 40, 177),
+    "SI": ("Slovenia", 86, 192),
+    "RS": ("Serbia", 82, 238),
+    "BA": ("Bosnia and Herzegovina", 87, 243),
+    "ME": ("Montenegro", 83, 244),
+    "MK": ("North Macedonia", 89, 242),
+    "AL": ("Albania", 55, 2),
+    "GR": ("Greece", 30, 85),
+    "MD": ("Moldova", 15, 141),
+    "UA": ("Ukraine", 17, 222),
+    "BY": ("Belarus", 18, 20),
+}
+# Countries that owners report as blocked.
+EASTERN = ["LT", "LV", "EE", "PL", "HR", "BG"]
+SEND_AS = {"DE": ("Germany", 49, 82), "IT": ("Italy", 39, 106)}
+OTHERS = [(43, 14), (32, 21), (33, 74), (31, 151), (41, 206), (44, 224)]  # AT BE FR NL CH GB
+EXPECTED = dict([(p, n) for _, p, n in [*COUNTRIES.values(), *SEND_AS.values()]] + OTHERS)
+
+
+class Stop(Exception):
+    """Something is not as expected: say why, and change nothing more."""
+
+
+# ---------------------------------------------------------------- library
+
+def read_table(lib):
+    """{place in the record: (offset of the number's byte, number, inverted)}
+
+    The library fills a record with one number per country, each with two
+    instructions: "mov r2, #number" or "mvn r2, #(255 - number)", then
+    "strb r2, [r3, #place]". About 200 such pairs in a row are the table.
+    """
+    if lib[:7] != b"\x7fELF\x01\x01\x01" or struct.unpack_from("<HH", lib, 16) != (3, 40):
+        raise Stop("the copied file is not a navigation library of this kind of unit.")
+    tables, start = [], 0
+    while start + 8 <= len(lib):
+        pairs, registers, at = [], None, start
+        while at + 8 <= len(lib):
+            move, store = struct.unpack_from("<II", lib, at)
+            used = (store >> 12) & 0xFF
+            if (move & 0xFFBF0F00 != 0xE3A00000 or store & 0xFFF00000 != 0xE5C00000
+                    or (move >> 12) & 15 != used & 15 or registers not in (None, used)):
+                break
+            registers = used
+            inverted = bool(move & 0x00400000)
+            number = 255 - (move & 255) if inverted else move & 255
+            pairs.append((store & 0xFFF, (at, number, inverted)))
+            at += 8
+        if len(pairs) >= 100:
+            tables.append(pairs)
+        start = at if pairs else start + 4
+    if len(tables) != 1:
+        raise Stop(f"the country table was found {len(tables)} times instead of once. "
+                   "This firmware is not supported yet.")
+    table = dict(tables[0])
+    if len(table) != len(tables[0]):
+        raise Stop("the country table has a country twice. This firmware is not supported yet.")
+    return table
+
+
+def is_original(table):
+    return all(p in table and table[p][1] == n for p, n in EXPECTED.items())
+
+
+def find_original(library, backup):
+    """The unit's original library: the one in use, or the backup if our change
+    is already installed."""
+    if is_original(read_table(library)):
+        return library
+    if backup is None:
+        raise Stop("the country table in this car's library is not the expected one: it was changed "
+                   "by something else, or this firmware is not supported yet.")
+    if (len(backup) != len(library) or not is_original(read_table(backup))
+            or sum(a != b for a, b in zip(library, backup)) > 100):
+        raise Stop("the library in this car is changed, and the backup on the unit does not belong to it.")
+    return backup
+
+
+def change(original, codes, send_as):
+    table = read_table(original)
+    changed = bytearray(original)
+    new = SEND_AS[send_as][2]
+    for code in codes:
+        at, _, inverted = table[COUNTRIES[code][1]]
+        changed[at] = 255 - new if inverted else new
+    changed = bytes(changed)
+
+    # Check the result from scratch: these countries changed, nothing else.
+    after = read_table(changed)
+    places = {COUNTRIES[c][1] for c in codes}
+    wanted = {p: (at, new if p in places else n, i) for p, (at, n, i) in table.items()}
+    differ = {i for i, (a, b) in enumerate(zip(original, changed)) if a != b}
+    if (after != wanted or len(changed) != len(original)
+            or differ != {table[p][0] for p in places}):
+        raise Stop("the changed library did not pass its check. Please report this.")
+    return changed
+
+
+# ---------------------------------------------------------------- card
+
+def sha1(data):
+    return hashlib.sha1(data).hexdigest()
+
+
+def metainfo(files):
+    """metainfo2.txt, which makes the card a software update for the unit."""
+    final = {n: d for n, d in files.items() if n.startswith("final/")}
+    hashes = "".join(f'FileName = "{n[6:]}"\nFileSize = "{len(d)}"\nCheckSum = "{sha1(d)}"\n\n'
+                     for n, d in sorted(final.items())).encode()
+    size = sum(map(len, final.values())) + len(hashes)
+    esd = files["GEM/tsr-country.esd"]
+    regions = "".join(f'region{i} = "{r}"\n' for i, r in enumerate(
+        ["RoW", "USA", "Japan", "China", "Taiwan", "Korea"], 2))
+    body = f'''[common]
+skipSaveTrainName = "true"
+vendor = "MQB.Coding"
+skipCheckSignatureAndVariant = "true"
+region = "Europe"
+{regions}variant = "FM?-*-*-*-*"
+release = "TSR Country"
+skipMetaCRC = "true"
+skipFileCopyCrc = "true"
+skipCheckVariant = "true"
+skipCheckRegion = "true"
+FinalScript = "./TSRCountry/final/finalScript.sh"
+FinalScriptChecksum = "{sha1(files['final/finalScript.sh'])}"
+FinalScriptMaxTime = "30"
+FinalScriptName = "Final Script"
+
+[TSRCountry\\final\\Dir]
+FileSize = "{size}"
+CheckSum = "{sha1(hashes).upper()}"
+
+[TSRCountry]
+VendorInfo = "MQB.Coding"
+DeviceDescription = "TSR Country"
+DownloadGroup = "TSRCountry"
+
+[TSRCountry\\GEM\\0\\default\\File]
+checkUpdate = "true"
+CheckSumSize = "524288"
+CheckSum = "{sha1(esd)}"
+FileSize = "{len(esd)}"
+Version = "5"
+Source = "../../tsr-country.esd"
+Destination = "/net/mmx/mnt/app/eso/hmi/engdefs/tsr-country.esd"
+DisplayName = "TSR Country"
+DeleteDestinationDirBeforeCopy = "false"
+UpdateOnlyExisting = "false"
+'''
+    return hashes, HEADER.read_bytes() + body.replace("\n", "\r\n").encode("ascii")
+
+
+def write(path, data):
+    """Write a file and read it back."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+    if path.read_bytes() != data:
+        raise Stop(f"{path.name} was not written correctly. Try another SD card.")
+
+
+def remove(path):
+    if path.is_dir():
+        shutil.rmtree(path)
+    elif path.exists():
+        path.unlink()
+
+
+def unprepare(pkg):
+    # package.conf first: without it the car installs nothing.
+    for name in ("package.conf", "files", "update_result.txt"):
+        remove(pkg / name)
+    for p in pkg.glob("[Uu][Nn][Ii][Nn][Ss][Tt][Aa][Ll][Ll]*"):
+        if p.suffix != ".sh":
+            remove(p)
+
+
+def other_update(card):
+    """True when the card is already a software update of something else."""
+    info = card / "metainfo2.txt"
+    return info.exists() and RELEASE not in info.read_bytes()
+
+
+def new_card(card):
+    """Step 1: the scripts that copy the library off the car."""
+    source = HERE / "card" / FOLDER
+    files = {p.relative_to(source).as_posix(): p.read_bytes()
+             for p in sorted(source.rglob("*")) if p.is_file() and not p.name.startswith(".")}
+    for name, data in files.items():
+        if b"\r" in data or not data.isascii():
+            raise Stop(f"{name} was changed by an editor or by git. Download the project again as a zip.")
+    hashes, info = metainfo(files)
+    pkg = card / FOLDER
+    unprepare(pkg)
+    remove(pkg / "car")
+    for name, data in files.items():
+        write(pkg / name, data)
+    write(pkg / "final/hashes.txt", hashes)
+    write(card / "metainfo2.txt", info)
+
+
+def car_info(pkg):
+    """The firmware name and PSD version the car wrote, or None."""
+    path = pkg / "car/info.txt"
+    if not path.is_file():
+        return None
+    info = dict(line.split("=", 1) for line in path.read_text("ascii", "replace").splitlines() if "=" in line)
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", info.get("TRAIN", "")) or info["TRAIN"] == "unknown":
+        raise Stop("the car did not write a usable firmware name. Copy the library again in the car.")
+    return info
+
+
+def load_original(pkg):
+    library = pkg / "car/library.so"
+    backup = pkg / "car/backup.so"
+    if not library.is_file():
+        raise Stop("the copied library is missing. Copy it again in the car.")
+    return find_original(library.read_bytes(), backup.read_bytes() if backup.is_file() else None)
+
+
+def prepare(pkg, info, original, codes, send_as):
+    """Step 3: the changed library, ready to install in this car."""
+    changed = change(original, codes, send_as)
+    unprepare(pkg)
+    write(pkg / "files/stock.so", original)
+    write(pkg / "files/changed.so", changed)
+    write(pkg / "files/changed.copy", changed)
+    names = ", ".join(COUNTRIES[c][0] for c in codes)
+    # Last: the car installs only when this file is there.
+    write(pkg / "package.conf",
+          (f"WANT_TRAIN={info['TRAIN']}\nLIB_SIZE={len(original)}\n"
+           f"FROM='{names}'\nCOUNTRY={SEND_AS[send_as][0]}\n").encode("ascii"))
+
+
+# ---------------------------------------------------------------- questions
+
+def ask(question, allowed):
+    while True:
+        answer = input(f"{question} ").strip().lower()
+        if answer in allowed:
+            return answer
+        print(f"  Please type one of: {', '.join(a or 'Enter' for a in allowed)}")
+
+
+def find_cards():
+    if os.name == "nt":
+        roots = [pathlib.Path(f"{d}:\\") for d in string.ascii_uppercase if d not in "ABC"]
+    else:
+        user = os.environ.get("USER", "")
+        places = ["/Volumes", f"/media/{user}", f"/run/media/{user}", "/media"]
+        roots = [p for d in places if os.path.isdir(d) for p in sorted(pathlib.Path(d).iterdir())]
+    cards = []
+    for root in roots:
+        try:
+            if root.is_symlink() or not os.path.ismount(root) or root.name.startswith("."):
+                continue
+            if shutil.disk_usage(root).total <= LARGEST_CARD:
+                cards.append(root)
+        except OSError:
+            continue
+    return cards
+
+
+def choose_card():
+    cards = find_cards()
+    if not cards:
+        raise Stop("no SD card found. Insert it and run this again, or give its folder: "
+                   "python3 tsr.py <card folder>")
+    print("Which one is your SD card?")
+    for i, card in enumerate(cards, 1):
+        size = shutil.disk_usage(card).total / 10**9
+        mark = "  (already has TSR Country on it)" if (card / FOLDER).is_dir() else ""
+        print(f"  {i}. {card}  {size:.0f} GB{mark}")
+    answer = ask("Type its number, or q to quit:", [*map(str, range(1, len(cards) + 1)), "q"])
+    return None if answer == "q" else cards[int(answer) - 1]
+
+
+def choose_countries():
+    print("\nIn which countries should sign recognition be unblocked?")
+    codes = list(COUNTRIES)
+    for i in range(0, len(codes), 2):
+        print("  " + "".join(f"{c}  {COUNTRIES[c][0]:<28}" for c in codes[i:i + 2]).rstrip())
+    print("Choose only countries where it is blocked. Where it already works, this can only make it worse.")
+    print(f"Type the codes with commas (example: LT,LV), or 'eastern' for {','.join(EASTERN)}.")
+    while True:
+        answer = input("Countries: ").strip().upper()
+        chosen = EASTERN if answer == "EASTERN" else [c for c in re.split(r"[\s,;]+", answer) if c]
+        wrong = [c for c in chosen if c not in COUNTRIES]
+        if chosen and not wrong:
+            return [c for c in COUNTRIES if c in chosen]
+        print(f"  Not in the list: {', '.join(wrong)}" if wrong else "  Type at least one code.")
+
+
+WARNING = """
+------------------------------------------------------------------------
+ PLEASE READ
+ This changes a file in your car's MMI. The change was tried in ONE car.
+ It can go wrong: navigation, the MMI or driver assistance may stop working.
+ You do this at your own risk. The authors are not responsible for any
+ damage, broken control units, repair costs, accidents or fines.
+ The sign display can be wrong. The real road signs always count.
+------------------------------------------------------------------------"""
+
+
+def accept():
+    print(WARNING)
+    return ask("Type 'yes' if you understand and accept this, or 'no' to stop:", ["yes", "no"]) == "yes"
+
+
+def in_car(result):
+    print(f"""
+DONE. Now eject the card properly, then in the car:
+  1. Park safely. Connect a battery charger, or leave the engine running outdoors.
+  2. Put the card in SD slot 1.
+  3. Hold MENU until the service screen appears.
+  4. Software updates/versions > Update > SD card > TSR Country.
+  5. Let it finish. Do not switch anything off. If a screen asks for a
+     diagnostic tester, press Cancel.
+  6. Open TSRCountry/update_result.txt on the card with this computer.
+     It must say {result}
+     If it says STOPPED or FAILED, read the reason there and go no further.""")
+
+
+def step_new(card):
+    print("\nStep 1: make the card that copies the navigation library from your car.")
+    print("This step changes nothing in the car except for adding a menu screen.")
+    if not accept():
+        return
+    new_card(card)
+    in_car("TSRCOUNTRY_COPY_OK")
+    print("  7. Run this program again with the card in the computer.")
+
+
+def step_prepare(pkg):
+    info = car_info(pkg)
+    print(f"\nStep 2: prepare the card for your car.\nFirmware: {info['TRAIN']}")
+    original = load_original(pkg)
+    print("Library: supported, all countries found.")
+    if info.get("PSD") == "1.5":
+        raise Stop("this car uses another version (PSD 1.5) of the library. It is not supported.")
+    if info.get("PSD") != "1.4":
+        print("Not known: whether this car uses this library (PSD 1.4). If it does not, the change has no\n"
+              "effect. With navigation running, Status in the green menu shows it (see README.md).")
+    codes = choose_countries()
+    print("\nWhich country should the car think it is in?")
+    print("  1. Germany (tried in a car)\n  2. Italy (town and country road limits are closer to Eastern Europe)")
+    send_as = {"": "DE", "1": "DE", "2": "IT"}[ask("Type 1 or 2 (Enter = 1):", ["", "1", "2"])]
+    print(f"\n{', '.join(COUNTRIES[c][0] for c in codes)} will be sent as {SEND_AS[send_as][0]}.")
+    if not accept():
+        return
+    prepare(pkg, info, original, codes, send_as)
+    in_car("TSRCOUNTRY_INSTALL_OK")
+    print("""  7. Back in the car: hold the MMI power button until it restarts.
+  8. Lock the car for 10 minutes, then drive past some speed limit signs.
+     The message can come back after 2 minutes, so give it time.
+Keep this card: you need it to uninstall.""")
+
+
+def step_uninstall(pkg):
+    write(pkg / "UNINSTALL.txt", b"The next update with this card uninstalls TSR Country.\n")
+    in_car("TSRCOUNTRY_UNINSTALL_OK")
+    print("  7. Back in the car: hold the MMI power button until it restarts.")
+
+
+def run(card):
+    pkg = card / FOLDER
+    if other_update(card):
+        raise Stop("this card is already a software update for something else. Use another, empty card.")
+    if not (pkg / "collect.sh").is_file():
+        return step_new(card)
+    info = car_info(pkg)
+    if info is None:
+        print("\nThis card has not copied a library from a car yet.")
+        result = pkg / "update_result.txt"
+        if result.is_file():
+            print("The car wrote this:\n")
+            print("".join(f"    {line}\n" for line in result.read_text("utf-8", "replace").splitlines()))
+        if ask("Make the card again from the start? (yes/no)", ["yes", "no"]) == "yes":
+            step_new(card)
+        return None
+    if not (pkg / "package.conf").is_file():
+        return step_prepare(pkg)
+    print(f"\nThis card is prepared for {info['TRAIN']}. What do you want to do?")
+    print("  1. Uninstall: put the original back in the car")
+    print("  2. Choose other countries")
+    print("  3. Start again for another car, or after a firmware update")
+    print("  q. Nothing")
+    answer = ask("Type 1, 2, 3 or q:", ["1", "2", "3", "q"])
+    if answer == "1":
+        step_uninstall(pkg)
+    elif answer == "2":
+        step_prepare(pkg)
+    elif answer == "3":
+        print("If the change is still installed in your car, uninstall it first: this card is needed for that.")
+        if ask("Erase what is on this card for that car? (yes/no)", ["yes", "no"]) == "yes":
+            step_new(card)
+    return None
+
+
+def main():
+    print("TSR Eastern Europe")
+    if len(sys.argv) > 2 or (len(sys.argv) == 2 and sys.argv[1].startswith("-")):
+        sys.exit(__doc__)
+    try:
+        card = pathlib.Path(sys.argv[1]) if len(sys.argv) == 2 else choose_card()
+        if card is not None:
+            if not card.is_dir():
+                raise Stop(f"{card} is not a folder.")
+            run(card)
+    except Stop as e:
+        sys.exit(f"\nSTOPPED: {e}")
+    except OSError as e:
+        sys.exit(f"\nSTOPPED: the card could not be read or written ({e}). Is it full or write-protected?")
+    except (KeyboardInterrupt, EOFError):
+        sys.exit("\nStopped. Run this again to continue.")
+
+
+if __name__ == "__main__":
+    if sys.version_info < (3, 9):  # noqa: UP036
+        sys.exit("Python 3.9 or newer is needed: https://www.python.org/downloads/")
+    main()

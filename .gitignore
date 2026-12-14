@@ -1,0 +1,22 @@
+# Never publish these.
+# Audi's library, and anything copied from a car
+*.so
+*.so.*
+*.copy
+car/
+files/
+package.conf
+# GPS recordings
+*.asc
+PSDMsgs/
+# Datasets and scripts bound to a diagnostic tool
+*.zdc
+*.PVCPScript
+# Scans and results
+update_result.txt
+*.log
+# Build and system files
+metainfo2.txt
+__pycache__/
+.DS_Store
+._*

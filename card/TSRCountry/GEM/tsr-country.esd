@@ -1,0 +1,18 @@
+# Green menu screen: Main -> TSRCountry. The card must be in SD slot 1.
+screen TSRCountry Main
+
+script
+    value   sys 1 0x0100 "/fs/sda0/TSRCountry/status.sh"
+    label   "1. Status"
+
+script
+    value   sys 1 0x0100 "/fs/sda0/TSRCountry/collect.sh"
+    label   "2. Copy library to card"
+
+script
+    value   sys 1 0x0100 "/fs/sda0/TSRCountry/install.sh"
+    label   "3. Install (restart after)"
+
+script
+    value   sys 1 0x0100 "/fs/sda0/TSRCountry/uninstall.sh"
+    label   "4. Uninstall (restart after)"

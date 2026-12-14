@@ -1,0 +1,174 @@
+# TSR Eastern Europe
+
+Some Audis show **"outside operational area"** instead of speed limit signs in
+Eastern Europe. This tool makes the MMI tell the car that it is in **Germany**
+(or Italy) while you are in a country you choose. The navigation map, your
+position and the map's speed limits stay real.
+
+> ## ⚠️ Read this first
+>
+> - **You use this at your own risk.** The authors are not responsible for
+>   anything that happens: damage, broken ("bricked") control units, repair
+>   costs, lost warranty, accidents, fines or anything else. There is no
+>   warranty of any kind (see [LICENSE](LICENSE), sections 15 and 16).
+> - It is a hobby project, not made or approved by Audi. The change was tried
+>   in **one** car. **This card tool itself has only run in a simulator so far.**
+> - The sign display can be wrong. **The real road signs always count.** You are
+>   the driver.
+> - If you do not understand a step, stop and ask. Do not guess.
+
+## Will it work in my car?
+
+You need **all** of these:
+
+| You need | How to check |
+|---|---|
+| Sign recognition already in the car (camera, coding) | The cluster has a sign display, and it says "outside operational area" |
+| **The right dataset in control unit 8E** | See [below](#first-the-dataset-in-8e). Without it, this tool does nothing useful |
+| MMI **MIB2 High** | The firmware name starts with `MHI2_`. The tool also checks |
+| PSD version 1.4 | Most likely fine on the A6/A7 facelift. See [Status](#the-green-menu-optional) |
+| A computer with Python 3.9 or newer | [python.org/downloads](https://www.python.org/downloads/) |
+| An SD card, 2 to 32 GB, **empty** | Format it as FAT32. That erases it |
+
+You cannot pick a wrong firmware: the tool reads your own car's file, and stops
+if it does not recognise it.
+
+### Tried so far
+
+| Car | Firmware | Countries | Result |
+|---|---|---|---|
+| A6 allroad C7.5, 2015 | `MHI2_ER_AU57x_K3663_1` | Lithuania, sent as Germany | Signs work, after the 8E dataset change. Not yet known whether the dataset alone is enough |
+
+Latvia, Estonia, Poland, Croatia and Bulgaria are reported as blocked, but the
+change has not been tried there. Not possible: Kosovo, which the library does
+not have.
+
+### First: the dataset in 8E
+
+The camera's control unit (8E) holds a dataset, and some have no sign
+recognition. In the car above it was coded and still blocked, **whatever country
+the MMI sent**. It worked after a dataset **with TSR** for "rest of world" was
+written to 8E with VCP (for `4H0907107H`: `WITH_HC_WITH_TSR_RoW`; HC means lane
+assist).
+
+That is the riskier part: a failed write can leave 8E without lane assist, ACC
+or emergency braking until it is repaired. Have it done by someone who knows it.
+Datasets are not part of this project.
+
+**Do that first, and test.** If signs then work, you do not need this tool.
+
+## How to use it
+
+It takes two trips to the car. The tool tells you what to do at every step.
+
+### 1. At the computer: make the card
+
+1. On this page: **Code > Download ZIP**. Unpack it.
+2. Put the empty SD card in the computer.
+3. Open a terminal in the unpacked folder and run:
+   - Mac or Linux: `python3 tsr.py`
+   - Windows: `py tsr.py`
+4. Choose your SD card and follow the text. Eject the card properly.
+
+### 2. In the car: copy your car's file
+
+1. Park safely. Connect a battery charger, or leave the engine running outdoors.
+2. Put the card in SD slot 1.
+3. Hold **MENU** until the service screen appears.
+4. `Software updates/versions` > `Update` > the SD card > **TSR Country**.
+5. Let it finish. **Do not switch anything off.** If a screen asks for a
+   diagnostic tester, press `Cancel`. The MMI may restart.
+
+This copies one file to the card and adds a screen to the green menu. The
+navigation itself is not changed yet.
+
+### 3. At the computer: prepare the card
+
+1. Run the tool again, the same way.
+2. Choose the countries. Only choose those where signs are **blocked**.
+3. Choose Germany or Italy. Eject the card properly.
+
+### 4. In the car: install
+
+1. Do step 2 again, with the same card.
+2. Look at `TSRCountry/update_result.txt` on the card. It must say
+   **`TSRCOUNTRY_INSTALL_OK`**.
+3. Hold the MMI power button until it restarts.
+4. Lock the car for 10 minutes. Then drive past a few speed limit signs. The
+   message used to come back after 2 minutes, so do not judge it too early.
+
+**Keep the card.** You need it to uninstall.
+
+## Uninstall
+
+Run the tool with the same card, choose **1. Uninstall**, then do the update in
+the car once more. `update_result.txt` must say `TSRCOUNTRY_UNINSTALL_OK`.
+Restart the MMI.
+
+Lost the card? Make a new one with steps 1 to 3 (the car keeps a copy of the
+original file), then run the tool again and choose Uninstall.
+
+**Uninstall before a firmware update**, and start again from step 1 after it.
+
+## If something is not right
+
+| What you see | What to do |
+|---|---|
+| `STOPPED` in `update_result.txt` | Nothing was changed. The reason is on the same line |
+| `FAILED: the original library is in place` | The change did not work, the car is as before |
+| `FAILED: the original could NOT be put back` | **Do not restart the MMI.** Open an issue with the text. The original is on the unit, and can be put back by SSH |
+| "Firmware not supported yet" | Nothing was changed. Open an issue with the firmware name |
+| Still "outside operational area" | Check the 8E dataset first. Then check `PSD version` in Status |
+| Navigation does not start | Uninstall |
+| Fault `B201A00` in the MMI (5F) | Any update from an SD card can leave it. It only says that software was changed |
+| Wrong limit after "end of limit" signs | The car may use the rules of the country it is told, for example 100 instead of 90 outside towns |
+
+When you open an issue, add `update_result.txt` and the car's model and year.
+**Do not upload the `car` or `files` folders:** they hold Audi's software.
+
+## The green menu (optional)
+
+If your green engineering menu is switched on (hold MENU > `Testmode` >
+`Green Developer Menu`), it has a `TSRCountry` screen, which does the same
+without an update: 1 Status, 2 Copy library to card, 3 Install, 4 Uninstall.
+Status also shows the PSD version in use; it must be 1.4.
+
+## How it is kept safe
+
+- The car's own file is used. No software from another car is ever installed.
+- The computer changes one byte per country, then checks that nothing else
+  differs. If the country table is not exactly as expected, it stops.
+- The car installs only if its firmware name and its file are exactly those the
+  card was prepared for, and the files on the card are undamaged.
+- The original is copied on the unit and checked before anything is replaced.
+  The new file is written beside the old one, checked, and only then swapped in.
+- The tool writes only to the SD card, and refuses a card that holds another
+  software update.
+
+<details>
+<summary>Technical details</summary>
+
+The navigation sends PSD (predictive street data) on CAN `0x3A2`; in messages of
+type 0, byte 1 is the country. `/mnt/app/navigation/libATFPSDAdapter14.so` fills
+it from a table of about 200 instruction pairs, `mov r2, #number` (or `mvn` with
+255 minus the number) and `strb r2, [r3, #place]`. `tsr.py` finds that table,
+compares 28 known countries, and changes the number of the chosen ones: Germany
+is 82, Italy 106. Road segments, speed limits and position are other message
+types and are not touched.
+
+PSD 1.5 uses `libATFPSDAdapter15.so` and is not supported.
+
+The scripts in `card/` run in the unit's own shell. It has no checksum or
+compare tool, which is why the patching is done on a computer.
+
+</details>
+
+## Licence and credits
+
+[GPL-3.0](LICENSE). The update script and the card metadata are adapted from the
+[ClusterMap](https://github.com/mortefer/mib-cluster-map) project (GPL-3.0). The
+signed update header comes from the
+[MQB Coding MIB2 Toolbox](https://github.com/jilleb/mib2-toolbox) (MIT).
+
+Audi, MMI and other names belong to their owners. This project has nothing to do
+with them.

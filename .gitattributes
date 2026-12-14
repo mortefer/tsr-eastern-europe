@@ -1,0 +1,4 @@
+# The car needs LF line ends, also when downloaded on Windows.
+*.sh  text eol=lf
+*.esd text eol=lf
+*.bin binary

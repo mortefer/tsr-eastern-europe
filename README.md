@@ -142,9 +142,18 @@ When you open an issue, add `update_result.txt` and the car's model and year.
 
 ## The green menu (optional)
 
-If you know how to open the green engineering menu in your car (on many units:
-hold MENU > `Testmode` > `Green Developer Menu`), it has a `TSRCountry` screen,
-which does the same without an update: 1 Status, 2 Copy library to card, 3 Install, 4 Uninstall.
+After the first update, the green engineering menu has a `TSRCountry` screen. It
+does the same without an update: 1 Status, 2 Copy library to card, 3 Install,
+4 Uninstall. Put the card in SD slot 1 first. To open the menu:
+
+- Audi with a rotary knob (A6 C7.5): hold **BACK** and the **lower left** of the
+  four buttons around the knob, both together. (The upper left opens the red
+  one.)
+- Other units: often hold **MENU** > `Testmode` > `Green Developer Menu`.
+
+It only opens if developer mode is switched on in the MMI's coding (5F). You can
+do everything without it.
+
 Status also shows the PSD version in use; it must be 1.4.
 
 ## How it is kept safe

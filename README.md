@@ -1,5 +1,10 @@
 # TSR Eastern Europe
 
+[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-optional-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/mortefer)
+
+This tool is free. If it helped you, you can buy me a coffee. A donation does not
+buy support or a guarantee.
+
 Some Audis show **"outside operational area"** instead of speed limit signs in
 Eastern Europe. This tool makes the MMI tell the car that it is in **Germany**
 (or Italy) while you are in a country you choose. The navigation map, your
@@ -191,13 +196,6 @@ The scripts in `card/` run in the unit's own shell. It has no checksum or
 compare tool, which is why the patching is done on a computer.
 
 </details>
-
-## Say thanks (optional)
-
-This tool is free, and nothing is locked behind a payment. If it helped you, you
-can buy me a coffee. A donation does not buy support or a guarantee.
-
-[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-optional-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/mortefer)
 
 ## Licence and credits
 

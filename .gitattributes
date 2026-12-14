@@ -2,3 +2,5 @@
 *.sh  text eol=lf
 *.esd text eol=lf
 *.bin binary
+# Windows needs CRLF here: stored and delivered as it is.
+*.bat -text

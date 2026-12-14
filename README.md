@@ -63,19 +63,26 @@ It takes two trips to the car. The tool tells you what to do at every step.
 
 ### 1. At the computer: make the card
 
-1. On this page: **Code > Download ZIP**. Unpack it.
+1. On this page: **Code > Download ZIP**. Unpack it (Windows: right-click >
+   `Extract All`).
 2. Put the empty SD card in the computer.
-3. Open a terminal in the unpacked folder and run:
-   - Mac or Linux: `python3 tsr.py`
-   - Windows: `py tsr.py`
+3. Start the tool:
+   - **Windows:** double-click `start-windows.bat` in the unpacked folder. If
+     Windows says it protected your PC, choose `More info` > `Run anyway`.
+   - **Mac or Linux:** open a terminal in the unpacked folder and run
+     `python3 tsr.py`.
 4. Choose your SD card and follow the text. Eject the card properly.
 
 ### 2. In the car: copy your car's file
 
 1. Park safely. Connect a battery charger, or leave the engine running outdoors.
 2. Put the card in SD slot 1.
-3. Hold **MENU** until the service screen appears.
-4. `Software updates/versions` > `Update` > the SD card > **TSR Country**.
+3. Open the **red service menu**:
+   - Audi with a rotary knob (A6 C7.5): hold **BACK** and the **upper left** of
+     the four buttons around the knob, both together, until the menu appears.
+   - Other units: hold **MENU** until it appears.
+4. Choose the software update (`Update`, or `Software updates/versions` >
+   `Update`), then the SD card, then **TSR Country**.
 5. Let it finish. **Do not switch anything off.** If a screen asks for a
    diagnostic tester, press `Cancel`. The MMI may restart.
 
@@ -128,9 +135,9 @@ When you open an issue, add `update_result.txt` and the car's model and year.
 
 ## The green menu (optional)
 
-If your green engineering menu is switched on (hold MENU > `Testmode` >
-`Green Developer Menu`), it has a `TSRCountry` screen, which does the same
-without an update: 1 Status, 2 Copy library to card, 3 Install, 4 Uninstall.
+If you know how to open the green engineering menu in your car (on many units:
+hold MENU > `Testmode` > `Green Developer Menu`), it has a `TSRCountry` screen,
+which does the same without an update: 1 Status, 2 Copy library to card, 3 Install, 4 Uninstall.
 Status also shows the PSD version in use; it must be 1.4.
 
 ## How it is kept safe

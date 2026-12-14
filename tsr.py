@@ -285,7 +285,8 @@ def ask(question, allowed):
 
 def find_cards():
     if os.name == "nt":
-        roots = [pathlib.Path(f"{d}:\\") for d in string.ascii_uppercase if d not in "ABC"]
+        system = os.environ.get("SystemDrive", "C:")
+        roots = [pathlib.Path(f"{d}:\\") for d in string.ascii_uppercase[2:] if f"{d}:" != system]
     else:
         user = os.environ.get("USER", "")
         places = ["/Volumes", f"/media/{user}", f"/run/media/{user}", "/media"]
@@ -302,16 +303,37 @@ def find_cards():
     return cards
 
 
+def label(card):
+    """The card's name. On Windows the drive letter alone says little."""
+    if os.name != "nt":
+        return ""
+    import ctypes
+    name = ctypes.create_unicode_buffer(261)
+    ok = ctypes.windll.kernel32.GetVolumeInformationW(str(card), name, 261, None, None, None, None, 0)
+    return f"  {name.value}" if ok and name.value else ""
+
+
+def plain(text):
+    """Text that every Windows console can show."""
+    return text.encode("ascii", "replace").decode()
+
+
+def card_path(text):
+    """The folder given on the command line. "E:" means the top of drive E."""
+    text = text.strip('"')
+    return pathlib.Path(text + "\\" if re.fullmatch("[A-Za-z]:", text) else text)
+
+
 def choose_card():
     cards = find_cards()
     if not cards:
         raise Stop("no SD card found. Insert it and run this again, or give its folder: "
-                   "python3 tsr.py <card folder>")
+                   + ("py tsr.py E:" if os.name == "nt" else "python3 tsr.py <card folder>"))
     print("Which one is your SD card?")
     for i, card in enumerate(cards, 1):
         size = shutil.disk_usage(card).total / 10**9
         mark = "  (already has TSR Country on it)" if (card / FOLDER).is_dir() else ""
-        print(f"  {i}. {card}  {size:.0f} GB{mark}")
+        print(plain(f"  {i}. {card}{label(card)}  {size:.1f} GB{mark}"))
     answer = ask("Type its number, or q to quit:", [*map(str, range(1, len(cards) + 1)), "q"])
     return None if answer == "q" else cards[int(answer) - 1]
 
@@ -353,8 +375,10 @@ def in_car(result):
 DONE. Now eject the card properly, then in the car:
   1. Park safely. Connect a battery charger, or leave the engine running outdoors.
   2. Put the card in SD slot 1.
-  3. Hold MENU until the service screen appears.
-  4. Software updates/versions > Update > SD card > TSR Country.
+  3. Open the red service menu. Audi with a rotary knob: hold BACK and the
+     upper left of the four buttons around the knob, both together, until it
+     appears. Other units: hold MENU.
+  4. Choose the software update, then the SD card, then TSR Country.
   5. Let it finish. Do not switch anything off. If a screen asks for a
      diagnostic tester, press Cancel.
   6. Open TSRCountry/update_result.txt on the card with this computer.
@@ -415,7 +439,7 @@ def run(card):
         result = pkg / "update_result.txt"
         if result.is_file():
             print("The car wrote this:\n")
-            print("".join(f"    {line}\n" for line in result.read_text("utf-8", "replace").splitlines()))
+            print("".join(f"    {line}\n" for line in plain(result.read_text("utf-8", "replace")).splitlines()))
         if ask("Make the card again from the start? (yes/no)", ["yes", "no"]) == "yes":
             step_new(card)
         return None
@@ -443,7 +467,7 @@ def main():
     if len(sys.argv) > 2 or (len(sys.argv) == 2 and sys.argv[1].startswith("-")):
         sys.exit(__doc__)
     try:
-        card = pathlib.Path(sys.argv[1]) if len(sys.argv) == 2 else choose_card()
+        card = card_path(sys.argv[1]) if len(sys.argv) == 2 else choose_card()
         if card is not None:
             if not card.is_dir():
                 raise Stop(f"{card} is not a folder.")

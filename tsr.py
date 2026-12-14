@@ -4,6 +4,8 @@
     python3 tsr.py            finds the SD card and does the next step
     python3 tsr.py <card>     the same, with the card's folder given
 
+Needs Python 3.9 or newer and no extra modules.
+
 It only ever writes to the SD card. Nothing reaches the car until the card is
 used in it. See README.md. The metadata follows make_metainfo.py of the
 ClusterMap project (GPL-3.0).

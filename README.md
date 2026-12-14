@@ -27,7 +27,7 @@ You need **all** of these:
 | **The right dataset in control unit 8E** | See [below](#first-the-dataset-in-8e). Without it, this tool does nothing useful |
 | MMI **MIB2 High** | The firmware name starts with `MHI2_`. The tool also checks |
 | PSD version 1.4 | Most likely fine on the A6/A7 facelift. See [Status](#the-green-menu-optional) |
-| A computer with Python 3.9 or newer | [python.org/downloads](https://www.python.org/downloads/) |
+| A computer with Python 3.9 or newer. **No extra modules:** nothing to install with `pip` | [python.org/downloads](https://www.python.org/downloads/). To check: `python3 --version` (Windows: `py --version`) |
 | An SD card, 2 to 32 GB, **empty** | Format it as FAT32. That erases it |
 
 You cannot pick a wrong firmware: the tool reads your own car's file, and stops

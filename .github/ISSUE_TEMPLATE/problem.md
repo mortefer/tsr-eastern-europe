@@ -1,0 +1,17 @@
+---
+name: Problem or question
+about: Something does not work, or you are not sure what to do
+---
+
+**Car:** model and year
+
+**Firmware:** starts with `MHI2_`, see `update_result.txt`
+
+**8E:** part number, and was a dataset with TSR written to it?
+
+**What I did, and what I saw:**
+
+**`TSRCountry/update_result.txt` from the card:** paste the text here
+
+<!-- Do NOT upload the "car" or "files" folders from the card: they hold Audi's
+software. Remove your VIN, name and position from photos and scans. -->

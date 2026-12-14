@@ -134,7 +134,7 @@ original file), then run the tool again and choose Uninstall.
 |---|---|
 | `STOPPED` in `update_result.txt` | Nothing was changed. The reason is on the same line |
 | `FAILED: the original library is in place` | The change did not work, the car is as before |
-| `FAILED: the original could NOT be put back` | **Do not restart the MMI.** Open an issue with the text. The original is on the unit, and can be put back by SSH |
+| `FAILED: the original could NOT be put back` | **Do not restart the MMI.** [Ask for help](#help-and-contact) with the text. The original is on the unit, and can be put back by SSH |
 | "Firmware not supported yet" | Nothing was changed. Open an issue with the firmware name |
 | Still "outside operational area" | Check the 8E dataset first. Then check `PSD version` in Status |
 | Navigation does not start | Uninstall |
@@ -142,8 +142,7 @@ original file), then run the tool again and choose Uninstall.
 | Fault `B201A00` in the MMI (5F) | Any update from an SD card can leave it. It only says that software was changed |
 | Wrong limit after "end of limit" signs | The car may use the rules of the country it is told, for example 100 instead of 90 outside towns |
 
-When you open an issue, add `update_result.txt` and the car's model and year.
-**Do not upload the `car` or `files` folders:** they hold Audi's software.
+Still stuck? See [Help and contact](#help-and-contact).
 
 ## The green menu (optional)
 
@@ -196,6 +195,44 @@ The scripts in `card/` run in the unit's own shell. It has no checksum or
 compare tool, which is why the patching is done on a computer.
 
 </details>
+
+## Help and contact
+
+Something does not work, or you are not sure about a step? **Ask before you go
+on.**
+
+- **[Open an issue](https://github.com/mortefer/tsr-eastern-europe/issues)**. This
+  is the best way: others with the same problem can find the answer.
+- Or contact me through [my GitHub profile](https://github.com/mortefer).
+
+Please add your car's model and year, the text of `TSRCountry/update_result.txt`,
+what you did and what you saw. Remove your VIN, name and position first. **Do not
+upload the `car` or `files` folders:** they hold Audi's software.
+
+This is a hobby, so an answer can take a few days.
+
+## Contributing
+
+Help is welcome, and you do not have to write code:
+
+- **Tell us how it went in your car**, also when it did not work. Other cars,
+  firmware and countries are what this project needs most.
+- **Fix or improve something** with a pull request: fork the project, make the
+  change in a branch, and describe what it does and what you tested it on. For
+  anything big, open an issue first, so we can agree on it.
+
+Rules for pull requests:
+
+1. The car is never changed before the checks and the backup, and uninstall must
+   put the original back.
+2. No files from Audi, no datasets, no VIN, names or positions.
+3. `tsr.py` uses only what comes with Python, and works on Windows, Mac and Linux.
+4. The scripts in `card/` run in the unit's old shell, which has no `printf`,
+   `cmp`, `diff` or checksum tools. Keep them simple, with LF line ends.
+5. Say clearly if it was not tested in a car.
+
+By contributing you agree that your work is published under the
+[GPL-3.0](LICENSE).
 
 ## Licence and credits
 

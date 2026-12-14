@@ -192,6 +192,13 @@ compare tool, which is why the patching is done on a computer.
 
 </details>
 
+## Say thanks (optional)
+
+This tool is free, and nothing is locked behind a payment. If it helped you, you
+can buy me a coffee. A donation does not buy support or a guarantee.
+
+[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-optional-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/mortefer)
+
 ## Licence and credits
 
 [GPL-3.0](LICENSE). The update script and the card metadata are adapted from the

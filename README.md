@@ -29,7 +29,7 @@ You need **all** of these:
 | You need | How to check |
 |---|---|
 | Sign recognition already in the car (camera, coding) | The cluster has a sign display, and it says "outside operational area" |
-| **The right dataset in control unit 8E** | See [below](#first-the-dataset-in-8e). Without it, this tool does nothing useful |
+| **The right dataset in control unit 8E** | See [below](#first-the-dataset-in-8e). Without it, this tool does nothing useful. The standard dataset from VCP is enough: **you do not need to buy the "patched" datasets sold online.** This tool was made for exactly that case |
 | MMI **MIB2 High** | The firmware name starts with `MHI2_`. The tool also checks |
 | PSD version 1.4 | Most likely fine on the A6/A7 facelift. See [Status](#the-green-menu-optional) |
 | A computer with Python 3.9 or newer. **No extra modules:** nothing to install with `pip` | [python.org/downloads](https://www.python.org/downloads/). To check: `python3 --version` (Windows: `py --version`) |

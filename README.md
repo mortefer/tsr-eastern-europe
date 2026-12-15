@@ -17,7 +17,7 @@ position and the map's speed limits stay real.
 >   costs, lost warranty, accidents, fines or anything else. There is no
 >   warranty of any kind (see [LICENSE](LICENSE), sections 15 and 16).
 > - It is a hobby project, not made or approved by Audi. The change was tried
->   in **one** car. **This card tool itself has only run in a simulator so far.**
+>   in **one** car (A6 allroad C7.5, firmware K3663).
 > - The sign display can be wrong. **The real road signs always count.** You are
 >   the driver.
 > - If you do not understand a step, stop and ask. Do not guess.
@@ -42,7 +42,7 @@ if it does not recognise it.
 
 | Car | Firmware | Countries | Result |
 |---|---|---|---|
-| A6 allroad C7.5, 2015 | `MHI2_ER_AU57x_K3663_1` | Lithuania, sent as Germany | Signs work, after the 8E dataset change. Not yet known whether the dataset alone is enough |
+| A6 allroad C7.5, 2015 | `MHI2_ER_AU57x_K3663_1` | Lithuania, Latvia, Estonia, Poland, Croatia, Bulgaria, sent as Italy | Signs work in Lithuania, with the standard 8E dataset from VCP and this tool. Also worked sent as Germany |
 
 Latvia, Estonia, Poland, Croatia and Bulgaria are reported as blocked, but the
 change has not been tried there. Not possible: Kosovo, which the library does
@@ -56,11 +56,16 @@ the MMI sent**. It worked after a dataset **with TSR** for "rest of world" was
 written to 8E with VCP (for `4H0907107H`: `WITH_HC_WITH_TSR_RoW`; HC means lane
 assist).
 
+**You need both:** the standard dataset from VCP, and this tool. The dataset
+alone is not enough: with it, signs stay blocked as long as the MMI sends an
+eastern European country.
+
 That is the riskier part: a failed write can leave 8E without lane assist, ACC
 or emergency braking until it is repaired. Have it done by someone who knows it.
 Datasets are not part of this project.
 
-**Do that first, and test.** If signs then work, you do not need this tool.
+**Do that first.** If signs already work in your country after it, you do not
+need this tool.
 
 ## How to use it
 
@@ -108,7 +113,9 @@ navigation itself is not changed yet.
 
 ### 4. In the car: install
 
-1. Do step 2 again, with the same card.
+1. Do step 2 again, with the same card. The update shows a summary of what it
+   installs: press `Continue`. When it asks about a version check, press
+   `Cancel`. The MMI restarts up to three times.
 2. Look at `TSRCountry/update_result.txt` on the card. It must say
    **`TSRCOUNTRY_INSTALL_OK`**.
 3. Hold the MMI power button until it restarts.
@@ -187,7 +194,7 @@ types and are not touched.
 
 The update starts by itself through an empty `Swdlautorun.txt` at the top of the
 card; the car renames it to `_Swdlautorun.txt`. The unit's software has code for
-this, and it has worked on a Golf. It has not been tried on an Audi yet.
+this. It worked on a Golf, and on an A6 C7.5 (MIB2 High, K3663).
 
 PSD 1.5 uses `libATFPSDAdapter15.so` and is not supported.
 

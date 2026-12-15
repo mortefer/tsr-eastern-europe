@@ -5,6 +5,8 @@ about: Tell others which cars, firmware and countries were tried
 
 **Car:** model and year
 
+**Tool version:** the first line of `update_result.txt`, or what the tool shows when it starts
+
 **Firmware:** starts with `MHI2_`, see `update_result.txt`
 
 **8E:** part number and dataset

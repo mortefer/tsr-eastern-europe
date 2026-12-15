@@ -4,3 +4,7 @@
 *.bin binary
 # Windows needs CRLF here: stored and delivered as it is.
 *.bat -text
+# Left out of release zips.
+.github export-ignore
+.gitattributes export-ignore
+.gitignore export-ignore

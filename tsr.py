@@ -22,6 +22,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 HEADER = HERE / "thirdparty/mib2-toolbox/metainfo2_signed_header.bin"
 FOLDER = "TSRCountry"
+VERSION = (HERE / "card" / FOLDER / "VERSION").read_text("ascii").strip()
 RELEASE = b'release = "TSR Country"'
 # With this file on the card the unit starts the update by itself. The car
 # renames it to the second name before it does anything else.
@@ -495,7 +496,7 @@ def run(card):
 
 
 def main():
-    print("TSR Eastern Europe")
+    print(f"TSR Eastern Europe {VERSION}")
     if len(sys.argv) > 2 or (len(sys.argv) == 2 and sys.argv[1].startswith("-")):
         sys.exit(__doc__)
     try:

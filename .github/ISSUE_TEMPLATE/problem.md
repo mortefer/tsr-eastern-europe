@@ -5,6 +5,8 @@ about: Something does not work, or you are not sure what to do
 
 **Car:** model and year
 
+**Tool version:** the first line of `update_result.txt`, or what the tool shows when it starts
+
 **Firmware:** starts with `MHI2_`, see `update_result.txt`
 
 **8E:** part number, and was a dataset with TSR written to it?

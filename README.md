@@ -73,8 +73,9 @@ It takes two trips to the car. The tool tells you what to do at every step.
 
 ### 1. At the computer: make the card
 
-1. On this page: **Code > Download ZIP**. Unpack it (Windows: right-click >
-   `Extract All`).
+1. Open [the latest release](https://github.com/mortefer/tsr-eastern-europe/releases/latest)
+   and download `tsr-eastern-europe-<version>.zip` under **Assets**. Unpack it
+   (Windows: right-click > `Extract All`).
 2. Put the empty SD card in the computer.
 3. Start the tool:
    - **Windows:** double-click `start-windows.bat` in the unpacked folder. If
@@ -123,6 +124,14 @@ navigation itself is not changed yet.
    message used to come back after 2 minutes, so do not judge it too early.
 
 **Keep the card.** You need it to uninstall.
+
+### A new version of the tool
+
+New versions are listed under [Releases](https://github.com/mortefer/tsr-eastern-europe/releases).
+If yours works, you do not have to update. The release notes say whether a new
+version changes anything for cars that already have the change. The card you
+have keeps working for uninstalling. The version is shown when the tool starts,
+and in the first line of `update_result.txt`.
 
 ## Uninstall
 

@@ -34,7 +34,10 @@ for f in "$PKG"/*; do
         [Uu][Nn][Ii][Nn][Ss][Tt][Aa][Ll][Ll]*) MODE=uninstall ;;
     esac
 done
+VERSION=unknown
+if [ -r "$PKG/VERSION" ]; then read -r VERSION < "$PKG/VERSION"; fi
 {
+    echo "TSR Eastern Europe $VERSION"
     echo "Mode: $MODE"
     if [ -n "$NOTE" ]; then echo "$NOTE"; fi
     sh "$PKG/$MODE.sh"

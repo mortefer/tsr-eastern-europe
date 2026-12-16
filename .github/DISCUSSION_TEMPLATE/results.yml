@@ -26,9 +26,9 @@ body:
       label: PSD version
       description: In `update_result.txt`
       options:
+        - Not known
         - "1.4"
         - "1.5"
-        - Not known
     validations:
       required: true
   - type: input
@@ -43,9 +43,9 @@ body:
     attributes:
       label: Do signs show after a drive of at least 10 minutes?
       options:
+        - Not driven yet
         - "Yes"
         - No, still "outside operational area"
-        - Not driven yet
     validations:
       required: true
   - type: input

@@ -1,0 +1,65 @@
+title: "[Result] Car, firmware, country"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting! Every result, good or bad, helps others with the same car.
+        Remove your VIN, name and position from anything you paste. **Do not upload the `car` or `files` folders from the card:** they hold Audi's software.
+  - type: input
+    id: car
+    attributes:
+      label: Car
+      description: Model and year
+      placeholder: A6 allroad C7.5, 2015
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware
+      description: In `TSRCountry/update_result.txt`, starts with `MHI2_` or `MIB2_`
+    validations:
+      required: true
+  - type: dropdown
+    id: psd
+    attributes:
+      label: PSD version
+      description: In `update_result.txt`
+      options:
+        - "1.4"
+        - "1.5"
+        - Not known
+    validations:
+      required: true
+  - type: input
+    id: countries
+    attributes:
+      label: Countries driven in, and sent as
+      placeholder: Latvia, sent as Italy
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Do signs show after a drive of at least 10 minutes?
+      options:
+        - "Yes"
+        - No, still "outside operational area"
+        - Not driven yet
+    validations:
+      required: true
+  - type: input
+    id: dataset
+    attributes:
+      label: 8E dataset
+      description: Part number of 8E, and the dataset with TSR written to it (if you know)
+  - type: textarea
+    id: result_text
+    attributes:
+      label: Text of TSRCountry/update_result.txt
+      render: text
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: Did the update start by itself? Did signs work before, with only the 8E dataset?

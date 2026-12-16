@@ -51,7 +51,8 @@ change has not been tried there. Not possible: Kosovo, which the library does
 not have.
 
 PSD 1.5 has not been tried in a car yet. If your car has it, please
-[report the result](#help-and-contact), whether it works or not.
+[report the result](https://github.com/mortefer/tsr-eastern-europe/discussions/new?category=results),
+whether it works or not.
 
 ### First: the dataset in 8E
 
@@ -156,7 +157,7 @@ original file), then run the tool again and choose Uninstall.
 | `STOPPED` in `update_result.txt` | Nothing was changed. The reason is on the same line |
 | `FAILED: the original library is in place` | The change did not work, the car is as before |
 | `FAILED: the original could NOT be put back` | **Do not restart the MMI.** [Ask for help](#help-and-contact) with the text. The original is on the unit, and can be put back by SSH |
-| "Firmware not supported yet" | Nothing was changed. Open an issue with the firmware name |
+| "Firmware not supported yet" | Nothing was changed. [Open an issue](https://github.com/mortefer/tsr-eastern-europe/issues/new/choose) with the firmware name |
 | Still "outside operational area" | Check the 8E dataset first. Then check `PSD version` in Status |
 | "not known whether navigation uses PSD 1.4 or 1.5" | Nothing was changed. Make the card again, and put it in only when the map is shown |
 | Navigation does not start | Uninstall |
@@ -228,8 +229,12 @@ compare tool, which is why the patching is done on a computer.
 Something does not work, or you are not sure about a step? **Ask before you go
 on.**
 
-- **[Open an issue](https://github.com/mortefer/tsr-eastern-europe/issues)**. This
-  is the best way: others with the same problem can find the answer.
+- **Questions and help: [ask in Discussions (Q&A)](https://github.com/mortefer/tsr-eastern-europe/discussions/new?category=q-a).**
+  This is the best way: others with the same problem can find the answer.
+- **Tried it? [Report your result](https://github.com/mortefer/tsr-eastern-europe/discussions/new?category=results)**,
+  whether it works or not. That is how the "Tried so far" table grows.
+- **The tool does something wrong** (stops when it should not, crashes, does not
+  know your firmware): [open an issue](https://github.com/mortefer/tsr-eastern-europe/issues/new/choose).
 - Or contact me through [my GitHub profile](https://github.com/mortefer).
 
 Please add your car's model and year, the text of `TSRCountry/update_result.txt`,
@@ -242,11 +247,13 @@ This is a hobby, so an answer can take a few days.
 
 Help is welcome, and you do not have to write code:
 
-- **Tell us how it went in your car**, also when it did not work. Other cars,
+- **[Tell us how it went in your car](https://github.com/mortefer/tsr-eastern-europe/discussions/new?category=results)**,
+  also when it did not work. Other cars,
   firmware and countries are what this project needs most.
 - **Fix or improve something** with a pull request: fork the project, make the
   change in a branch, and describe what it does and what you tested it on. For
-  anything big, open an issue first, so we can agree on it.
+  anything big, start a [discussion](https://github.com/mortefer/tsr-eastern-europe/discussions/categories/ideas)
+  first, so we can agree on it.
 
 Rules for pull requests:
 

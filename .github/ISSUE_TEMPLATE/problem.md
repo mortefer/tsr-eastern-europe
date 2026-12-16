@@ -1,6 +1,6 @@
 ---
-name: Problem or question
-about: Something does not work, or you are not sure what to do
+name: Bug in the tool
+about: The tool or the card does something wrong, or a firmware is not recognised. Questions and results go to Discussions
 ---
 
 **Car:** model and year

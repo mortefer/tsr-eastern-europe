@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: It works (or not) in my car
+    url: https://github.com/mortefer/tsr-eastern-europe/discussions/new?category=results
+    about: Report your result in Discussions, so others with the same car find it.
+  - name: Question or help with a step
+    url: https://github.com/mortefer/tsr-eastern-europe/discussions/new?category=q-a
+    about: Ask in Discussions (Q&A).

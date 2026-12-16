@@ -1,0 +1,27 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ask anything about using the tool. Remove your VIN, name and position from anything you paste. **Do not upload the `car` or `files` folders from the card:** they hold Audi's software.
+  - type: input
+    id: car
+    attributes:
+      label: Car
+      description: Model and year
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware and PSD version
+      description: In `TSRCountry/update_result.txt`, if you have it
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What you did, what you saw, and at which step
+    validations:
+      required: true
+  - type: textarea
+    id: result_text
+    attributes:
+      label: Text of TSRCountry/update_result.txt
+      render: text

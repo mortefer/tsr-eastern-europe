@@ -19,7 +19,7 @@ position and the map's speed limits stay real.
 >   costs, lost warranty, accidents, fines or anything else. There is no
 >   warranty of any kind (see [LICENSE](LICENSE), sections 15 and 16).
 > - It is a hobby project, not made or approved by Audi. The change was tried
->   in **one** car (A6 allroad C7.5, firmware K3663).
+>   in **two** cars so far (A6 allroad C7.5, firmware K3663 and P3634).
 > - The sign display can be wrong. **The real road signs always count.** You are
 >   the driver.
 > - If you do not understand a step, stop and ask. Do not guess.
@@ -31,8 +31,8 @@ You need **all** of these:
 | You need | How to check |
 |---|---|
 | Sign recognition already in the car (camera, coding) | The cluster has a sign display, and it says "outside operational area" |
-| **The right dataset in control unit 8E** | See [below](#first-the-dataset-in-8e). Without it, this tool does nothing useful. The standard dataset from VCP is enough: **you do not need to buy the "patched" datasets sold online.** This tool was made for exactly that case |
-| MMI **MIB2 High** | The firmware name starts with `MHI2_`. The tool also checks |
+| **Sign recognition in the data of control unit 8E** | Many cars already have it: try the tool first. If not, see [below](#the-dataset-in-8e). The standard dataset from VCP is enough: **you do not need to buy the "patched" datasets sold online.** This tool was made for exactly that case |
+| MMI **MIB2 High** | The firmware name starts with `MHI2_` or `MIB2_`. The tool checks your car's library itself, not the name |
 | PSD version 1.4 or 1.5 | The tool finds out. 1.4 is tried in a car; **1.5 is supported but not tried in a car yet**. See [Status](#the-green-menu-optional) |
 | A computer with Python 3.9 or newer. **No extra modules:** nothing to install with `pip` | [python.org/downloads](https://www.python.org/downloads/). To check: `python3 --version` (Windows: `py --version`) |
 | An SD card, 2 to 32 GB, **empty** | Format it as FAT32. That erases it |
@@ -44,34 +44,39 @@ if it does not recognise it.
 
 | Car | Firmware | Countries | Result |
 |---|---|---|---|
-| A6 allroad C7.5, 2015 | `MHI2_ER_AU57x_K3663_1` | Lithuania, Latvia, Estonia, Poland, Croatia, Bulgaria, sent as Italy | Signs work in Lithuania, with the standard 8E dataset from VCP and this tool. Also worked sent as Germany |
+| A6 allroad C7.5, 2015 | `MHI2_ER_AU57x_K3663_1` | Lithuania, Latvia, Estonia, Poland, Croatia, Bulgaria, sent as Italy | Signs work in Lithuania, after the 8E dataset with TSR was written with VCP. Also worked sent as Germany |
+| A6 allroad C7.5, MY2016 ([report](https://github.com/mortefer/tsr-eastern-europe/issues/1)) | `MIB2_ER_AU57x_P3634` | Lithuania, Latvia, Estonia, sent as Italy | Signs work in Latvia with the tool alone: factory 8E dataset, not changed |
 
-Latvia, Estonia, Poland, Croatia and Bulgaria are reported as blocked, but the
-change has not been tried there. Not possible: Kosovo, which the library does
+Estonia, Poland, Croatia and Bulgaria are reported as blocked, but the change has
+not been tried there. Not possible: Kosovo, which the library does
 not have.
 
 PSD 1.5 has not been tried in a car yet. If your car has it, please
 [report the result](https://github.com/mortefer/tsr-eastern-europe/discussions/new?category=results),
 whether it works or not.
 
-### First: the dataset in 8E
+### The dataset in 8E
 
-The camera's control unit (8E) holds a dataset, and some have no sign
-recognition. In the car above it was coded and still blocked, **whatever country
-the MMI sent**. It worked after a dataset **with TSR** for "rest of world" was
-written to 8E with VCP (for `4H0907107H`: `WITH_HC_WITH_TSR_RoW`; HC means lane
-assist).
+The camera's control unit (8E) holds a dataset. In some cars it has sign
+recognition, in others not:
 
-**You need both:** the standard dataset from VCP, and this tool. The dataset
-alone is not enough: with it, signs stay blocked as long as the MMI sends an
-eastern European country.
+- In the second car above, the factory dataset had it: **the tool alone was
+  enough**.
+- In the first car it did not: signs stayed blocked **whatever country the MMI
+  sent**. They worked after a dataset **with TSR** for "rest of world" was
+  written to 8E with VCP (for `4H0907107H`: `WITH_HC_WITH_TSR_RoW`; HC means
+  lane assist), together with this tool. The dataset alone is not enough: signs
+  stay blocked as long as the MMI sends an eastern European country.
 
-That is the riskier part: a failed write can leave 8E without lane assist, ACC
-or emergency braking until it is repaired. Have it done by someone who knows it.
-Datasets are not part of this project.
+**The dataset number does not tell you which one you have.** Both cars show
+`4G0909548G`, version 0008, and writing the dataset did not change that.
 
-**Do that first.** If signs already work in your country after it, you do not
-need this tool.
+So **install the tool first.** If the cluster still says "outside operational
+area" after a drive of at least 10 minutes, write the dataset with TSR from VCP.
+
+Writing the dataset is the riskier part: a failed write can leave 8E without
+lane assist, ACC or emergency braking until it is repaired. Have it done by
+someone who knows it. Datasets are not part of this project.
 
 ## How to use it
 
@@ -158,7 +163,7 @@ original file), then run the tool again and choose Uninstall.
 | `FAILED: the original library is in place` | The change did not work, the car is as before |
 | `FAILED: the original could NOT be put back` | **Do not restart the MMI.** [Ask for help](#help-and-contact) with the text. The original is on the unit, and can be put back by SSH |
 | "Firmware not supported yet" | Nothing was changed. [Open an issue](https://github.com/mortefer/tsr-eastern-europe/issues/new/choose) with the firmware name |
-| Still "outside operational area" | Check the 8E dataset first. Then check `PSD version` in Status |
+| Still "outside operational area" after a 10-minute drive | Check `PSD version` in Status. If it is right, 8E needs [the dataset with TSR](#the-dataset-in-8e) |
 | "not known whether navigation uses PSD 1.4 or 1.5" | Nothing was changed. Make the card again, and put it in only when the map is shown |
 | Navigation does not start | Uninstall |
 | The update starts again and again | Take the card out. Put it in the computer, run the tool and answer `yes` to "Has the card been in the car": that switches the automatic start off |

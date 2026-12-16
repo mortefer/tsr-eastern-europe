@@ -458,7 +458,7 @@ def choose_countries(codes):
 WARNING = """
 ------------------------------------------------------------------------
  PLEASE READ
- This changes a file in your car's MMI. The change was tried in ONE car.
+ This changes a file in your car's MMI. The change was tried in FEW cars.
  It can go wrong: navigation, the MMI or driver assistance may stop working.
  You do this at your own risk. The authors are not responsible for any
  damage, broken control units, repair costs, accidents or fines.

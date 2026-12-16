@@ -7,7 +7,7 @@ about: The tool or the card does something wrong, or a firmware is not recognise
 
 **Tool version:** the first line of `update_result.txt`, or what the tool shows when it starts
 
-**Firmware:** starts with `MHI2_`, see `update_result.txt`
+**Firmware:** starts with `MHI2_` or `MIB2_`, see `update_result.txt`
 
 **PSD version:** 1.4 or 1.5, see `update_result.txt`
 

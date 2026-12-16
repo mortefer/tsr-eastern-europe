@@ -9,6 +9,8 @@ about: Something does not work, or you are not sure what to do
 
 **Firmware:** starts with `MHI2_`, see `update_result.txt`
 
+**PSD version:** 1.4 or 1.5, see `update_result.txt`
+
 **8E:** part number, and was a dataset with TSR written to it?
 
 **What I did, and what I saw:**

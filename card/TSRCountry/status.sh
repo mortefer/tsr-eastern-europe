@@ -14,7 +14,7 @@ fi
 find_train
 echo "Firmware: $TRAIN"
 if [ $PREPARED = 1 ]; then
-    echo "Card: prepared for $WANT_TRAIN"
+    echo "Card: prepared for $WANT_TRAIN, $LIB_NAME"
     if package_ok; then echo "Files on the card: good"; else echo "Files on the card: check failed: $PROBLEM"; fi
     find_state
     case "$STATE" in
@@ -30,5 +30,9 @@ else
 fi
 if [ -f "$BACKUP" ]; then echo "Backup on the unit: yes"; else echo "Backup on the unit: no"; fi
 find_psd
-echo "PSD version in use: $PSD (this change needs 1.4)"
+if [ $PREPARED = 1 ]; then
+    echo "PSD version in use: $PSD (this card changes `lib_psd`)"
+else
+    echo "PSD version in use: $PSD"
+fi
 exit 0

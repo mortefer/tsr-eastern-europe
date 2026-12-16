@@ -4,18 +4,28 @@
 LC_ALL=C
 export LC_ALL
 
-# package.conf is written by "tsr.py prepare": WANT_TRAIN, LIB_SIZE, FROM, COUNTRY.
+# package.conf is written by "tsr.py prepare": WANT_TRAIN, LIB_NAME, LIB_SIZE,
+# FROM, COUNTRY. Cards from before PSD 1.5 support have no LIB_NAME.
+LIB_NAME=
 PREPARED=0
 if [ -r "$PKG/package.conf" ]; then
     . "$PKG/package.conf"
     PREPARED=1
 fi
 
-LIB_NAME=libATFPSDAdapter14.so
-LIB=/mnt/app/navigation/$LIB_NAME
-RUN_LIB=/navigation/$LIB_NAME
-NEW=$LIB.tsr-new
-BACKUP=$LIB.tsr-original
+# set_lib NAME: the library this card works on, its backup and its new copy.
+set_lib()
+{
+    LIB_NAME=$1
+    LIB=/mnt/app/navigation/$LIB_NAME
+    RUN_LIB=/navigation/$LIB_NAME
+    NEW=$LIB.tsr-new
+    BACKUP=$LIB.tsr-original
+}
+case "$LIB_NAME" in
+    libATFPSDAdapter14.so|libATFPSDAdapter15.so) set_lib "$LIB_NAME" ;;
+    *) set_lib libATFPSDAdapter14.so ;;
+esac
 MENU=/mnt/app/eso/hmi/engdefs/tsr-country.esd
 STOCK=$PKG/files/stock.so
 CHANGED=$PKG/files/changed.so
@@ -120,7 +130,7 @@ put_library()
     return 1
 }
 
-# PSD: 1.4 when navigation uses the library changed here, otherwise unknown
+# PSD: the version navigation uses, 1.4 or 1.5, otherwise unknown
 # (navigation not running, for example during an update, or another version).
 find_psd()
 {
@@ -128,4 +138,13 @@ find_psd()
     if pidin ar 2>/dev/null | grep "SignalMapper-1.4.cfg" >/dev/null; then PSD=1.4
     elif pidin ar 2>/dev/null | grep "SignalMapper-1.5.cfg" >/dev/null; then PSD=1.5
     fi
+}
+
+# lib_psd: the PSD version of the library this card works on.
+lib_psd()
+{
+    case "$LIB_NAME" in
+        libATFPSDAdapter15.so) echo 1.5 ;;
+        *) echo 1.4 ;;
+    esac
 }

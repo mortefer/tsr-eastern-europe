@@ -1,6 +1,6 @@
 #!/bin/sh
 # Makes navigation report another country to the car when the map says
-# one of those in package.conf: one byte each in the PSD 1.4 library.
+# one of those in package.conf: one byte each in the PSD 1.4 or 1.5 library.
 # An update starts scripts without the usual program folders: set them before
 # anything else, even dirname, is used.
 PATH=/proc/boot:/bin:/usr/bin:/usr/sbin:/sbin:/mnt/app/armle/bin:/mnt/app/armle/sbin:/mnt/app/armle/usr/bin:/mnt/app/armle/usr/sbin:$PATH
@@ -21,6 +21,14 @@ echo "$FROM: sent as $COUNTRY"
 find_train
 if [ "$TRAIN" != "$WANT_TRAIN" ]; then
     echo "STOPPED: the card was prepared for $WANT_TRAIN, this unit has $TRAIN. Nothing was changed."
+    exit 1
+fi
+# Navigation must use the library this card changes. Unknown is accepted:
+# during an update navigation may not run, and the card was prepared from the
+# library that was in use when it was copied.
+find_psd
+if [ "$PSD" != unknown ] && [ "$PSD" != "`lib_psd`" ]; then
+    echo "STOPPED: navigation uses PSD $PSD, this card changes $LIB_NAME. Nothing was changed."
     exit 1
 fi
 find_state

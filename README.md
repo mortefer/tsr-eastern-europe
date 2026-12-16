@@ -33,7 +33,7 @@ You need **all** of these:
 | Sign recognition already in the car (camera, coding) | The cluster has a sign display, and it says "outside operational area" |
 | **The right dataset in control unit 8E** | See [below](#first-the-dataset-in-8e). Without it, this tool does nothing useful. The standard dataset from VCP is enough: **you do not need to buy the "patched" datasets sold online.** This tool was made for exactly that case |
 | MMI **MIB2 High** | The firmware name starts with `MHI2_`. The tool also checks |
-| PSD version 1.4 | Most likely fine on the A6/A7 facelift. See [Status](#the-green-menu-optional) |
+| PSD version 1.4 or 1.5 | The tool finds out. 1.4 is tried in a car; **1.5 is supported but not tried in a car yet**. See [Status](#the-green-menu-optional) |
 | A computer with Python 3.9 or newer. **No extra modules:** nothing to install with `pip` | [python.org/downloads](https://www.python.org/downloads/). To check: `python3 --version` (Windows: `py --version`) |
 | An SD card, 2 to 32 GB, **empty** | Format it as FAT32. That erases it |
 
@@ -49,6 +49,9 @@ if it does not recognise it.
 Latvia, Estonia, Poland, Croatia and Bulgaria are reported as blocked, but the
 change has not been tried there. Not possible: Kosovo, which the library does
 not have.
+
+PSD 1.5 has not been tried in a car yet. If your car has it, please
+[report the result](#help-and-contact), whether it works or not.
 
 ### First: the dataset in 8E
 
@@ -155,6 +158,7 @@ original file), then run the tool again and choose Uninstall.
 | `FAILED: the original could NOT be put back` | **Do not restart the MMI.** [Ask for help](#help-and-contact) with the text. The original is on the unit, and can be put back by SSH |
 | "Firmware not supported yet" | Nothing was changed. Open an issue with the firmware name |
 | Still "outside operational area" | Check the 8E dataset first. Then check `PSD version` in Status |
+| "not known whether navigation uses PSD 1.4 or 1.5" | Nothing was changed. Make the card again, and put it in only when the map is shown |
 | Navigation does not start | Uninstall |
 | The update starts again and again | Take the card out. Put it in the computer, run the tool and answer `yes` to "Has the card been in the car": that switches the automatic start off |
 | Fault `B201A00` in the MMI (5F) | Any update from an SD card can leave it. It only says that software was changed |
@@ -176,7 +180,7 @@ does the same without an update: 1 Status, 2 Copy library to card, 3 Install,
 It only opens if developer mode is switched on in the MMI's coding (5F). You can
 do everything without it.
 
-Status also shows the PSD version in use; it must be 1.4.
+Status also shows the PSD version in use, and which one the card changes: they must be the same.
 
 ## How it is kept safe
 
@@ -196,18 +200,23 @@ Status also shows the PSD version in use; it must be 1.4.
 <summary>Technical details</summary>
 
 The navigation sends PSD (predictive street data) on CAN `0x3A2`; in messages of
-type 0, byte 1 is the country. `/mnt/app/navigation/libATFPSDAdapter14.so` fills
-it from a table of about 200 instruction pairs, `mov r2, #number` (or `mvn` with
-255 minus the number) and `strb r2, [r3, #place]`. `tsr.py` finds that table,
-compares 28 known countries, and changes the number of the chosen ones: Germany
-is 82, Italy 106. Road segments, speed limits and position are other message
-types and are not touched.
+type 0, byte 1 is the country. `/mnt/app/navigation/libATFPSDAdapter14.so` (PSD
+1.4) or `libATFPSDAdapter15.so` (PSD 1.5) fills it from a table of about 200
+countries, each `mov rN, #number` (or `mvn` with 255 minus the number) and
+`strb rN, [r3, #place]`. `tsr.py` finds that table, compares 28 known countries,
+and changes the number of the chosen ones: Germany is 82, Italy 106. Road
+segments, speed limits and position are other message types and are not
+touched.
+
+Both libraries have the same table. In the 1.5 library the compiler uses one
+`mov` for Serbia and one other place that have the same number, so Serbia cannot
+be changed there without changing the other one too: the tool leaves it out. The
+car copies the library navigation actually uses, and refuses to install when
+navigation uses the other one.
 
 The update starts by itself through an empty `Swdlautorun.txt` at the top of the
 card; the car renames it to `_Swdlautorun.txt`. The unit's software has code for
 this. It worked on a Golf, and on an A6 C7.5 (MIB2 High, K3663).
-
-PSD 1.5 uses `libATFPSDAdapter15.so` and is not supported.
 
 The scripts in `card/` run in the unit's own shell. It has no checksum or
 compare tool, which is why the patching is done on a computer.

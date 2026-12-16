@@ -67,39 +67,114 @@ class Stop(Exception):
 
 # ---------------------------------------------------------------- library
 
-def read_table(lib):
-    """{place in the record: (offset of the number's byte, number, inverted)}
+LIBRARIES = {"libATFPSDAdapter14.so": "1.4", "libATFPSDAdapter15.so": "1.5"}
 
-    The library fills a record with one number per country, each with two
-    instructions: "mov r2, #number" or "mvn r2, #(255 - number)", then
-    "strb r2, [r3, #place]". About 200 such pairs in a row are the table.
+
+def is_move(word):
+    """mov or mvn of a number into a register (the number shifted by nothing)."""
+    return word & 0xFFBF0F00 == 0xE3A00000
+
+
+def is_store(word):
+    """strb register, [register, #place]."""
+    return word & 0xFFF00000 == 0xE5C00000
+
+
+def number_of(word):
+    return 255 - (word & 255) if word & 0x00400000 else word & 255
+
+
+def writes(word):
+    """The registers an instruction may change, or None when it cannot be told."""
+    kind = (word >> 25) & 7
+    if word >> 28 != 0xE:
+        return None
+    if kind in (0, 1) and word & 0x0FC000F0 != 0x00000090:      # data processing
+        if (word >> 23) & 3 == 2 and not word & 0x00100000:     # tst, teq, cmp, cmn
+            return set() if kind == 1 or not word & 0x00400000 else None
+        return {(word >> 12) & 15}
+    if kind in (2, 3):                                           # load or store
+        changed = {(word >> 16) & 15} if word & 0x00200000 or not word & 0x01000000 else set()
+        return changed | ({(word >> 12) & 15} if word & 0x00100000 else set())
+    return None
+
+
+def set_before(lib, at, register, limit=16):
+    """Offset of the mov or mvn that last set a register before at, or None."""
+    for back in range(at - 4, max(at - 4 * limit, 0) - 4, -4):
+        word = struct.unpack_from("<I", lib, back)[0]
+        changed = writes(word)
+        if changed is None:
+            return None
+        if register in changed:
+            return back if is_move(word) and (word >> 12) & 15 == register else None
+    return None
+
+
+def read_run(lib, start):
+    """The stores from start on: [(place, offset of the mov that set the value)]."""
+    stores, moves, base, at = [], {}, None, start
+    while at + 4 <= len(lib):
+        word = struct.unpack_from("<I", lib, at)[0]
+        register = (word >> 12) & 15
+        if is_move(word) and register != base:
+            moves[register] = at
+        elif is_store(word) and base in (None, (word >> 16) & 15) and register != (word >> 16) & 15:
+            if register not in moves:
+                # Set before the table: nothing in the table changes it.
+                moves[register] = set_before(lib, start, register)
+                if moves[register] is None:
+                    break
+            base = (word >> 16) & 15
+            stores.append((word & 0xFFF, moves[register]))
+        else:
+            break
+        at += 4
+    return stores, at
+
+
+def read_table(lib):
+    """{place in the record: (offset of the number's byte, number, inverted, own)}
+
+    The library fills a record with one number per country: "mov rN, #number"
+    or "mvn rN, #(255 - number)", then "strb rN, [r3, #place]". About 200 such
+    stores in a row are the table. The compiler may use one mov for two
+    countries with the same number: those have own = False and are never
+    changed, because changing one would change the other too.
     """
     if lib[:7] != b"\x7fELF\x01\x01\x01" or struct.unpack_from("<HH", lib, 16) != (3, 40):
         raise Stop("the copied file is not a navigation library of this kind of unit.")
     tables, start = [], 0
-    while start + 8 <= len(lib):
-        pairs, registers, at = [], None, start
-        while at + 8 <= len(lib):
-            move, store = struct.unpack_from("<II", lib, at)
-            used = (store >> 12) & 0xFF
-            if (move & 0xFFBF0F00 != 0xE3A00000 or store & 0xFFF00000 != 0xE5C00000
-                    or (move >> 12) & 15 != used & 15 or registers not in (None, used)):
-                break
-            registers = used
-            inverted = bool(move & 0x00400000)
-            number = 255 - (move & 255) if inverted else move & 255
-            pairs.append((store & 0xFFF, (at, number, inverted)))
-            at += 8
-        if len(pairs) >= 100:
-            tables.append(pairs)
-        start = at if pairs else start + 4
+    while start + 4 <= len(lib):
+        stores, end = read_run(lib, start)
+        if len(stores) >= 100:
+            tables.append((stores, end))
+        start = end if stores else start + 4
     if len(tables) != 1:
         raise Stop(f"the country table was found {len(tables)} times instead of once. "
                    "This firmware is not supported yet.")
-    table = dict(tables[0])
-    if len(table) != len(tables[0]):
+    stores, end = tables[0]
+    users = {}
+    for _, move in stores:
+        users[move] = users.get(move, 0) + 1
+    # After the table the function must return, so no value is used again.
+    if end + 8 > len(lib):
+        raise Stop("the copied library is cut short. Copy it again in the car.")
+    after = struct.unpack_from("<II", lib, end)
+    returns = after[0] in (0xE12FFF1E, 0xE8BD8000) or (after[0] & 0xFFFF0000 == 0xE8BD0000
+                                                       and after[1] == 0xE12FFF1E)
+    table = {}
+    for place, move in stores:
+        word = struct.unpack_from("<I", lib, move)[0]
+        table[place] = (move, number_of(word), bool(word & 0x00400000), users[move] == 1 and returns)
+    if len(table) != len(stores):
         raise Stop("the country table has a country twice. This firmware is not supported yet.")
     return table
+
+
+def can_change(table):
+    """The country codes that have a number of their own in this library."""
+    return [c for c, (_, place, _) in COUNTRIES.items() if table[place][3]]
 
 
 def is_original(table):
@@ -125,14 +200,16 @@ def change(original, codes, send_as):
     changed = bytearray(original)
     new = SEND_AS[send_as][2]
     for code in codes:
-        at, _, inverted = table[COUNTRIES[code][1]]
+        at, _, inverted, own = table[COUNTRIES[code][1]]
+        if not own:
+            raise Stop(f"{COUNTRIES[code][0]} cannot be changed in this library.")
         changed[at] = 255 - new if inverted else new
     changed = bytes(changed)
 
     # Check the result from scratch: these countries changed, nothing else.
     after = read_table(changed)
     places = {COUNTRIES[c][1] for c in codes}
-    wanted = {p: (at, new if p in places else n, i) for p, (at, n, i) in table.items()}
+    wanted = {p: (at, new if p in places else n, i, o) for p, (at, n, i, o) in table.items()}
     differ = {i for i, (a, b) in enumerate(zip(original, changed)) if a != b}
     if (after != wanted or len(changed) != len(original)
             or differ != {table[p][0] for p in places}):
@@ -260,13 +337,17 @@ def new_card(card):
 
 
 def car_info(pkg):
-    """The firmware name and PSD version the car wrote, or None."""
+    """The firmware name, PSD version and library name the car wrote, or None."""
     path = pkg / "car/info.txt"
     if not path.is_file():
         return None
     info = dict(line.split("=", 1) for line in path.read_text("ascii", "replace").splitlines() if "=" in line)
     if not re.fullmatch(r"[A-Za-z0-9_.-]+", info.get("TRAIN", "")) or info["TRAIN"] == "unknown":
         raise Stop("the car did not write a usable firmware name. Copy the library again in the car.")
+    # Cards from before PSD 1.5 support always copied the 1.4 library.
+    info.setdefault("LIB", "libATFPSDAdapter14.so")
+    if info["LIB"] not in LIBRARIES:
+        raise Stop("the car wrote an unknown library name. Copy the library again in the car.")
     return info
 
 
@@ -289,7 +370,7 @@ def prepare(pkg, info, original, codes, send_as):
     names = ", ".join(COUNTRIES[c][0] for c in codes)
     # Last: the car installs only when this file is there.
     write(pkg / "package.conf",
-          (f"WANT_TRAIN={info['TRAIN']}\nLIB_SIZE={len(original)}\n"
+          (f"WANT_TRAIN={info['TRAIN']}\nLIB_NAME={info['LIB']}\nLIB_SIZE={len(original)}\n"
            f"FROM='{names}'\nCOUNTRY={SEND_AS[send_as][0]}\n").encode("ascii"))
     autorun_on(pkg.parent)
 
@@ -359,9 +440,8 @@ def choose_card():
     return None if answer == "q" else cards[int(answer) - 1]
 
 
-def choose_countries():
+def choose_countries(codes):
     print("\nIn which countries should sign recognition be unblocked?")
-    codes = list(COUNTRIES)
     for i in range(0, len(codes), 2):
         print("  " + "".join(f"{c}  {COUNTRIES[c][0]:<28}" for c in codes[i:i + 2]).rstrip())
     print("Choose only countries where it is blocked. Where it already works, this can only make it worse.")
@@ -369,9 +449,9 @@ def choose_countries():
     while True:
         answer = input("Countries: ").strip().upper()
         chosen = EASTERN if answer == "EASTERN" else [c for c in re.split(r"[\s,;]+", answer) if c]
-        wrong = [c for c in chosen if c not in COUNTRIES]
+        wrong = [c for c in chosen if c not in codes]
         if chosen and not wrong:
-            return [c for c in COUNTRIES if c in chosen]
+            return [c for c in codes if c in chosen]
         print(f"  Not in the list: {', '.join(wrong)}" if wrong else "  Type at least one code.")
 
 
@@ -424,15 +504,22 @@ def step_prepare(pkg):
     info = car_info(pkg)
     print(f"\nStep 2: prepare the card for your car.\nFirmware: {info['TRAIN']}")
     original = load_original(pkg)
-    print("Library: supported, all countries found.")
-    if info.get("PSD") == "1.5":
-        raise Stop("this car uses another version (PSD 1.5) of the library. It is not supported.")
-    if info.get("PSD") != "1.4":
+    psd = LIBRARIES[info["LIB"]]
+    print(f"Library: PSD {psd}, supported, all countries found.")
+    if info.get("PSD") not in ("1.4", "1.5"):
         print("Not known: whether this car uses this library (PSD 1.4). If it does not, the change has no\n"
               "effect. With navigation running, Status in the green menu shows it (see README.md).")
-    codes = choose_countries()
+    if psd == "1.5":
+        print("PSD 1.5 is supported, but has NOT been tried in a car yet. The same safety checks apply,\n"
+              "and uninstall puts the original back. Please report the result (see README.md).")
+    available = can_change(read_table(original))
+    left_out = [COUNTRIES[c][0] for c in COUNTRIES if c not in available]
+    if left_out:
+        print(f"Cannot be changed in this library: {', '.join(left_out)}.")
+    codes = choose_countries(available)
     print("\nWhich country should the car think it is in?")
-    print("  1. Germany (tried in a car)\n  2. Italy (town and country road limits are closer to Eastern Europe)")
+    print("  1. Germany (tried in a car)\n  2. Italy (tried in a car; town and country road limits are closer\n"
+          "     to Eastern Europe)")
     send_as = {"": "DE", "1": "DE", "2": "IT"}[ask("Type 1 or 2 (Enter = 1):", ["", "1", "2"])]
     print(f"\n{', '.join(COUNTRIES[c][0] for c in codes)} will be sent as {SEND_AS[send_as][0]}.")
     if not accept():

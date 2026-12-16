@@ -9,6 +9,8 @@ about: Tell others which cars, firmware and countries were tried
 
 **Firmware:** starts with `MHI2_`, see `update_result.txt`
 
+**PSD version:** 1.4 or 1.5, see `update_result.txt`
+
 **8E:** part number and dataset
 
 **Countries driven in, and sent as:** Germany or Italy

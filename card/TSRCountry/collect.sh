@@ -18,6 +18,16 @@ if [ "$TRAIN" = unknown ] || [ -z "$TRAIN" ]; then
     echo "STOPPED: the firmware name was not found. Try again from the green menu."
     exit 1
 fi
+# The library navigation uses: PSD 1.4 or 1.5. When that cannot be told and
+# the unit has both, stop rather than guess.
+find_psd
+if [ "$PSD" = 1.5 ]; then set_lib libATFPSDAdapter15.so
+elif [ "$PSD" = 1.4 ]; then set_lib libATFPSDAdapter14.so
+elif [ -f /mnt/app/navigation/libATFPSDAdapter15.so ]; then
+    echo "STOPPED: it is not known whether navigation uses PSD 1.4 or 1.5. Nothing was changed. Run the tool on a computer again, make the card again, and wait until the map is shown before you put it in."
+    exit 1
+else set_lib libATFPSDAdapter14.so
+fi
 if [ ! -f "$LIB" ]; then
     echo "STOPPED: this unit has no $LIB. It is not supported."
     exit 1
@@ -41,14 +51,14 @@ copy()
 copy "$LIB" library.so
 # If the change is already installed, the original is the backup.
 if [ -f "$BACKUP" ]; then copy "$BACKUP" backup.so; fi
-find_psd
 # Written last: without it the copy is not complete.
-if ! { echo "TRAIN=$TRAIN"; echo "PSD=$PSD"; } > "$CAR/info.txt"; then
+if ! { echo "TRAIN=$TRAIN"; echo "PSD=$PSD"; echo "LIB=$LIB_NAME"; } > "$CAR/info.txt"; then
     echo "STOPPED: the card could not be written."
     exit 1
 fi
 sync
 echo "Firmware: $TRAIN"
+echo "Library: $LIB_NAME (PSD in use: $PSD)"
 echo "TSRCOUNTRY_COPY_OK"
 echo "Next: put the card in a computer and run: tsr.py prepare"
 exit 0

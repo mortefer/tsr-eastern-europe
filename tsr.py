@@ -55,7 +55,7 @@ COUNTRIES = {
     "BY": ("Belarus", 18, 20),
 }
 # Countries that owners report as blocked.
-EASTERN = ["LT", "LV", "EE", "PL", "HR", "BG"]
+EASTERN = ["LT", "LV", "EE", "HR", "BG", "HU"]
 SEND_AS = {"DE": ("Germany", 49, 82), "IT": ("Italy", 39, 106)}
 OTHERS = [(43, 14), (32, 21), (33, 74), (31, 151), (41, 206), (44, 224)]  # AT BE FR NL CH GB
 EXPECTED = dict([(p, n) for _, p, n in [*COUNTRIES.values(), *SEND_AS.values()]] + OTHERS)
@@ -445,6 +445,7 @@ def choose_countries(codes):
     for i in range(0, len(codes), 2):
         print("  " + "".join(f"{c}  {COUNTRIES[c][0]:<28}" for c in codes[i:i + 2]).rstrip())
     print("Choose only countries where it is blocked. Where it already works, this can only make it worse.")
+    print("Poland, for example, works in some cars without this tool.")
     print(f"Type the codes with commas (example: LT,LV), or 'eastern' for {','.join(EASTERN)}.")
     while True:
         answer = input("Countries: ").strip().upper()

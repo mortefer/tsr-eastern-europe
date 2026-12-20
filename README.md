@@ -47,9 +47,12 @@ if it does not recognise it.
 | A6 allroad C7.5, 2015 | `MHI2_ER_AU57x_K3663_1` | Lithuania, Latvia, Estonia, Poland, Croatia, Bulgaria, sent as Italy | Signs work in Lithuania, after the 8E dataset with TSR was written with VCP. Also worked sent as Germany |
 | A6 allroad C7.5, MY2016 ([report](https://github.com/mortefer/tsr-eastern-europe/issues/1)) | `MIB2_ER_AU57x_P3634` | Lithuania, Latvia, Estonia, sent as Italy | Signs work in Latvia with the tool alone: factory 8E dataset, not changed |
 
-Estonia, Poland, Croatia and Bulgaria are reported as blocked, but the change has
-not been tried there. Not possible: Kosovo, which the library does
-not have.
+Estonia, Croatia, Bulgaria and Hungary are reported as blocked, but the change
+has not been tried there. **Poland** works without the tool in at least one A6
+(firmware K3663), so choose it only if signs are blocked there in your car.
+Where signs already work, the tool can only make it worse: the car would use
+the other country's default limits. Not possible: Kosovo, which the library
+does not have.
 
 PSD 1.5 has not been tried in a car yet. If your car has it, please
 [report the result](https://github.com/mortefer/tsr-eastern-europe/discussions/new?category=results),

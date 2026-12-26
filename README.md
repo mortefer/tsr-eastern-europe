@@ -276,6 +276,11 @@ Rules for pull requests:
 By contributing you agree that your work is published under the
 [GPL-3.0](LICENSE).
 
+## My other projects
+
+- [Faultline](https://github.com/mortefer/faultline): reads and clears fault codes on VAG cars
+  from an Android phone, through a VNCI 6154A.
+
 ## Licence and credits
 
 [GPL-3.0](LICENSE). The update script and the card metadata are adapted from the

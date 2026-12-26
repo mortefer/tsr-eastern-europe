@@ -280,6 +280,8 @@ By contributing you agree that your work is published under the
 
 - [Faultline](https://github.com/mortefer/faultline): reads and clears fault codes on VAG cars
   from an Android phone, through a VNCI 6154A.
+- [MIB2 Companion](https://github.com/mortefer/mib2-companion): an Android app that installs MIB Cluster
+  Map on an Audi/VW MIB2 High unit over the car's Wi-Fi, without an SD card.
 
 ## Licence and credits
 
